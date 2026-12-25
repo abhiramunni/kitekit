@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiteKit — Build it. Balance it. Watch it climb.</title>
+<meta name="description" content="A friendly kite sizing, build and wind planner for Sankranti season. Work out sail size, spars, bridle, tail, string strength and cost before you cut a single sheet.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#faf3e7;--paper2:#f3e7d3;--card:#fffaf0;--ink:#2b1a12;--ink2:#5d4636;--muted:#8a7160;
+  --bronze:#9a6b2f;--amber:#d9930d;--terra:#c2512f;--terra2:#a83e22;--gold:#e8b44a;--line:#e3d2b8;
+  --good:#7a5c14;--goodbg:#f6e3ae;--warnbg:#f7d9b8;--badbg:#f3c4b2;--shadow:0 18px 44px rgba(74,44,20,.16);
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;line-height:1.55;overflow-x:hidden}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif;line-height:1.08}
+a{color:var(--terra2)}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+/* ---------- intro ---------- */
+#intro{position:fixed;inset:0;z-index:90;background:linear-gradient(180deg,#f7e8cd 0%,#faf3e7 55%,#f3dfc0 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;transition:opacity .55s ease,visibility .55s}
+#intro.gone{opacity:0;visibility:hidden;pointer-events:none}
+#intro .sun{position:absolute;top:9%;right:12%;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#f6cf7d,#e8a83e);opacity:.85;animation:sunpulse 3s ease-in-out infinite}
+@keyframes sunpulse{50%{transform:scale(1.07)}}
+#introKite{width:150px;animation:rise 2.1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rise{from{transform:translateY(46vh) rotate(-14deg);opacity:0}60%{opacity:1}to{transform:translateY(0) rotate(4deg);opacity:1}}
+#intro h1{font-size:clamp(2.6rem,8vw,4.6rem);font-weight:900;letter-spacing:-.02em}
+#intro h1 span{display:inline-block;opacity:0;transform:translateY(22px);animation:up .6s ease forwards}
+@keyframes up{to{opacity:1;transform:none}}
+#intro .tag{color:var(--ink2);font-weight:600;opacity:0;animation:up .6s .75s ease forwards;text-align:center;padding:0 16px}
+#introBar{width:min(300px,70vw);height:6px;border-radius:99px;background:#e8d5b5;overflow:hidden}
+#introBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terra),var(--amber));border-radius:99px;transition:width .2s linear}
+#intro .skip{font-size:.82rem;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+/* ---------- wind ribbon nav ---------- */
+nav.ribbon{position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#3a2317,#57351f 55%,#3a2317);color:#f7e8cd;box-shadow:0 6px 22px rgba(43,26,18,.3)}
+nav.ribbon .wrap{display:flex;align-items:center;gap:18px;padding-top:10px;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
+nav.ribbon .wrap::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:9px;font-family:Fraunces,serif;font-weight:900;font-size:1.3rem;color:#fdf3df;text-decoration:none;white-space:nowrap}
+.brand svg{width:26px;height:26px}
+nav.ribbon a.nl{color:#ecd9b8;text-decoration:none;font-weight:600;font-size:.92rem;white-space:nowrap;padding:6px 10px;border-radius:99px;transition:.2s}
+nav.ribbon a.nl:hover{background:rgba(232,180,74,.2);color:#fff}
+.ribbon-tail{margin-left:auto;font-size:.8rem;color:#d9bd8f;white-space:nowrap;font-weight:600}
+/* ---------- hero ---------- */
+.hero{position:relative;padding:44px 0 30px;background:radial-gradient(900px 420px at 85% -10%,#f6dfae 0%,transparent 60%),radial-gradient(700px 380px at -10% 20%,#f3d9c2 0%,transparent 55%)}
+.kicker{letter-spacing:.16em;text-transform:uppercase;font-size:.76rem;font-weight:800;color:var(--terra)}
+.hero h1{font-size:clamp(2.3rem,5.4vw,3.9rem);font-weight:900;max-width:13ch;margin:8px 0 10px}
+.hero h1 em{color:var(--terra);font-style:normal}
+.lede{color:var(--ink2);max-width:56ch;font-size:1.05rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:0 8px 22px rgba(74,44,20,.08)}
+.stat b{display:block;font-family:Fraunces,serif;font-size:1.55rem;color:var(--terra2)}
+.stat span{font-size:.8rem;color:var(--muted);font-weight:600}
+.split{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;margin-top:22px;align-items:stretch}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.panel h2{font-size:1.45rem;margin-bottom:4px}
+.helper{color:var(--muted);font-size:.9rem;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{border:1.5px solid var(--bronze);background:#fff6e6;color:var(--ink);border-radius:99px;padding:8px 14px;font-weight:700;font-size:.88rem;transition:.18s}
+.chip:hover{background:var(--amber);color:#fff;transform:translateY(-1px)}
+.ctl{margin-bottom:16px}
+.ctl label{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem;margin-bottom:6px}
+.ctl label output{color:var(--terra2);font-family:Fraunces,serif;font-size:1.05rem}
+.ctl small{display:block;color:var(--muted);font-size:.82rem;margin-top:4px}
+input[type=range]{width:100%;accent-color:var(--terra);height:28px}
+select,input[type=number]{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fffdf7;font:inherit;font-weight:600;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.swatches{display:flex;gap:10px}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--line),0 4px 10px rgba(0,0,0,.15);transition:.18s}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--terra);transform:scale(1.12)}
+/* sky preview */
+.sky{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);box-shadow:var(--shadow);min-height:480px;background:linear-gradient(180deg,#f2d9a8,#faf3e7 70%)}
+.sky img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;animation:kenburns 26s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(-2%,2.5%)}}
+.sky .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(250,243,231,.12),rgba(250,243,231,.55))}
+.ruler{position:absolute;left:14px;top:16px;bottom:52px;width:44px;border-left:2px dashed rgba(154,107,47,.65)}
+.ruler i{position:absolute;left:0;width:12px;height:2px;background:var(--bronze)}
+.ruler span{position:absolute;left:16px;transform:translateY(-50%);font-size:.68rem;font-weight:700;color:var(--ink2)}
+#kiteStage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#kiteSvg{transition:transform .5s cubic-bezier(.2,.8,.3,1);animation:sway 4.5s ease-in-out infinite;filter:drop-shadow(0 16px 18px rgba(74,44,20,.3))}
+@keyframes sway{0%,100%{rotate:-3deg}50%{rotate:3.5deg}}
+.sky .caption{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(255,250,240,.92);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:.9rem;font-weight:600;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;padding:5px 12px;border-radius:99px;font-weight:800;font-size:.85rem}
+.pill.good{background:var(--goodbg);color:var(--good)}
+.pill.warn{background:var(--warnbg);color:#8a4d10}
+.pill.bad{background:var(--badbg);color:#8c2f16}
+/* ---------- sections ---------- */
+section{padding:44px 0 8px}
+.sec-head{max-width:70ch;margin-bottom:20px}
+.sec-head h2{font-size:clamp(1.7rem,3.6vw,2.4rem);font-weight:900;margin:6px 0 8px}
+.sec-head p{color:var(--ink2)}
+.loggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.logcard{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--amber);border-radius:16px;padding:16px 18px;box-shadow:0 8px 20px rgba(74,44,20,.07);transition:.2s}
+.logcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.logcard h3{font-size:1rem;font-family:Inter,sans-serif;font-weight:800;display:flex;align-items:center;gap:8px}
+.logcard h3 svg{width:19px;height:19px;color:var(--terra);flex:none}
+.logcard .big{font-family:Fraunces,serif;font-size:1.9rem;font-weight:700;color:var(--terra2);margin:4px 0 2px}
+.logcard p{color:var(--muted);font-size:.88rem}
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;scrollbar-width:thin}
+.typecard{flex:0 0 262px;scroll-snap-align:start;background:linear-gradient(165deg,#fffaf0,#f7ead2);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 10px 24px rgba(74,44,20,.09)}
+.typecard svg{width:64px;height:64px;margin-bottom:10px}
+.typecard h3{font-size:1.25rem;margin-bottom:6px}
+.typecard p{color:var(--ink2);font-size:.92rem;margin-bottom:10px}
+.typecard .meta{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:#f3e2c2;color:#6e4a17;border-radius:99px;padding:3px 10px;font-size:.76rem;font-weight:700}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(74,44,20,.07)}
+th,td{padding:12px 14px;text-align:left;font-size:.94rem;border-bottom:1px solid #efe0c6}
+th{background:#f3e2c2;font-family:Fraunces,serif}
+tr:last-child td{border-bottom:none}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.check{display:flex;gap:12px;align-items:flex-start;background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.15s}
+.check:hover{border-color:var(--amber)}
+.check input{width:20px;height:20px;accent-color:var(--terra);flex:none;margin-top:2px}
+.check b{display:block;font-size:.96rem}
+.check small{color:var(--muted)}
+.check.done{opacity:.62}.check.done b{text-decoration:line-through}
+.bar{height:10px;background:#ecdcc0;border-radius:99px;overflow:hidden;margin:10px 0 16px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--terra),var(--gold));border-radius:99px;transition:width .4s ease}
+.count{font-weight:800;color:var(--terra2)}
+.btn{background:var(--terra);color:#fff;border:none;border-radius:99px;padding:12px 20px;font-weight:800;font-size:.95rem;transition:.18s;box-shadow:0 8px 18px rgba(194,81,47,.3)}
+.btn:hover{background:var(--terra2);transform:translateY(-1px)}
+.btn.ghost{background:#fff6e6;color:var(--ink);border:1.5px solid var(--bronze);box-shadow:none}
+.btn.danger{background:#fff;color:#8c2f16;border:1.5px solid #d99a83;box-shadow:none}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* quiz */
+.quizopt{display:block;width:100%;text-align:left;background:#fffdf7;border:1.5px solid var(--line);border-radius:14px;padding:13px 16px;font-weight:600;margin-bottom:9px;transition:.15s;color:var(--ink)}
+.quizopt:hover{border-color:var(--amber)}
+.quizopt.right{background:var(--goodbg);border-color:var(--amber)}
+.quizopt.wrong{background:var(--badbg);border-color:var(--terra)}
+#quizWhy{background:#f7ead2;border-radius:14px;padding:14px 16px;margin:12px 0;display:none}
+#quizWhy.show{display:block}
+/* shelf + guides */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.proj{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 20px rgba(74,44,20,.07)}
+.proj .dot{width:34px;height:34px;border-radius:8px;transform:rotate(45deg);margin:4px 0 12px 6px;border:2px solid rgba(43,26,18,.25)}
+.proj h3{font-size:1.15rem}
+.proj p{color:var(--muted);font-size:.88rem}
+.guides{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 20px rgba(74,44,20,.07);transition:.2s}
+.card:hover{transform:translateY(-3px)}
+.card svg{width:30px;height:30px;color:var(--terra);margin-bottom:10px}
+.card h3{font-size:1.18rem;margin-bottom:6px}
+.card p{color:var(--ink2);font-size:.93rem}
+.band{position:relative;border-radius:24px;overflow:hidden;margin-top:26px;min-height:300px;box-shadow:var(--shadow)}
+.band img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kenburns 30s ease-in-out infinite alternate}
+.band .inner{position:relative;background:linear-gradient(90deg,rgba(43,26,18,.82),rgba(43,26,18,.25));color:#fdf3df;padding:38px;max-width:640px;min-height:300px;display:flex;flex-direction:column;justify-content:center}
+.band h2{font-size:2rem;margin-bottom:8px}
+footer{margin-top:56px;background:#2b1a12;color:#ecd9b8;padding:38px 0 46px}
+footer .wrap{display:grid;grid-template-columns:1.2fr .8fr;gap:26px}
+footer h3{color:#fdf3df;margin-bottom:8px}
+footer p,footer li{font-size:.92rem;color:#d9c4a3}
+footer ul{list-style:none}
+footer a{color:#e8b44a}
+/* coach */
+#coach{position:fixed;left:50%;bottom:22px;transform:translate(-50%,140%);z-index:60;width:min(440px,92vw);background:var(--card);border:1.5px solid var(--amber);border-radius:20px;box-shadow:var(--shadow);padding:20px;transition:transform .45s cubic-bezier(.2,.8,.3,1)}
+#coach.show{transform:translate(-50%,0)}
+#coach h3{font-size:1.2rem;margin-bottom:6px}
+#coach p{color:var(--ink2);font-size:.94rem}
+#coach .dots{display:flex;gap:6px;margin:14px 0}
+#coach .dots i{width:26px;height:6px;border-radius:99px;background:#ecdcc0}
+#coach .dots i.on{background:var(--terra)}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media(max-width:900px){.split,.duo,footer .wrap{grid-template-columns:1fr}.loggrid,.guides{grid-template-columns:1fr 1fr}.stats{grid-template-columns:1fr 1fr}.sky{min-height:400px}}
+@media(max-width:560px){.loggrid,.guides,.two{grid-template-columns:1fr}.band .inner{padding:26px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<!-- cinematic intro -->
+<div id="intro" role="button" aria-label="KiteKit intro — tap to skip" tabindex="0">
+  <div class="sun" aria-hidden="true"></div>
+  <svg id="introKite" viewBox="0 0 120 170" aria-hidden="true"><polygon points="60,4 108,62 60,118 12,62" fill="#c2512f"/><polygon points="60,4 108,62 60,62" fill="#d9930d"/><polygon points="60,62 12,62 60,118" fill="#e8b44a"/><path d="M60 118 q-14 18 2 30 q14 11 2 20" fill="none" stroke="#9a6b2f" stroke-width="3"/><circle cx="52" cy="140" r="5" fill="#c2512f"/><circle cx="64" cy="158" r="5" fill="#d9930d"/></svg>
+  <h1 aria-label="KiteKit"><span style="animation-delay:.05s">K</span><span style="animation-delay:.13s">i</span><span style="animation-delay:.21s">t</span><span style="animation-delay:.29s">e</span><span style="animation-delay:.37s;color:#c2512f">K</span><span style="animation-delay:.45s;color:#c2512f">i</span><span style="animation-delay:.53s;color:#c2512f">t</span></h1>
+  <p class="tag">Build it. Balance it. Watch it climb.</p>
+  <div id="introBar" aria-hidden="true"><i></i></div>
+  <p class="skip">Tap anywhere to skip</p>
+</div>
+
+<nav class="ribbon" aria-label="KiteKit sections">
+  <div class="wrap">
+    <a class="brand" href="#top"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon points="60,4 108,52 60,104 12,52" fill="#e8b44a"/><polygon points="60,4 108,52 60,52" fill="#c2512f"/></svg>KiteKit</a>
+    <a class="nl" href="#planner">Planner</a><a class="nl" href="#flightlog">Flight log</a><a class="nl" href="#types">Kite types</a>
+    <a class="nl" href="#wind">Wind guide</a><a class="nl" href="#build">Build &amp; safety</a><a class="nl" href="#quiz">Quiz</a>
+    <a class="nl" href="#shelf">My kites</a><a class="nl" href="#guides">Guides</a>
+    <span class="ribbon-tail">Sankranti season planner</span>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="kicker">A sky journal for kite makers</p>
+    <h1>Size the sail before you <em>cut the paper.</em></h1>
+    <p class="lede">Tell KiteKit how tall your diamond kite will be and how hard the wind is blowing. It works out the width, spars, bridle points, tail, string strength and full shopping cost — in plain words, with every formula shown.</p>
+    <div class="stats" aria-label="Live headline numbers">
+      <div class="stat"><b id="statArea">0.15 m²</b><span>Sail area catching the wind</span></div>
+      <div class="stat"><b id="statTail">360 cm</b><span>Tail length for steady flight</span></div>
+      <div class="stat"><b id="statPull">0.30 kg</b><span>Estimated pull on your hands</span></div>
+      <div class="stat"><b id="statCost">₹287</b><span>Total cost for the whole batch</span></div>
+    </div>
+
+    <div class="split" id="planner">
+      <div class="panel">
+        <h2>Plan your kite</h2>
+        <p class="helper">Start from a preset, then nudge the sliders. Everything on this page updates instantly — nothing is sent anywhere.</p>
+        <div class="chips" id="presetChips" role="group" aria-label="Kite presets">
+          <button class="chip" data-preset="classic">Classic Patang</button>
+          <button class="chip" data-preset="kids">Kids First Kite</button>
+          <button class="chip" data-preset="giant">Festival Giant</button>
+          <button class="chip" data-preset="beach">Beach Delta Day</button>
+        </div>
+        <div class="ctl">
+          <label for="inH">Kite height (nose to tail) <output id="outH" for="inH">60 cm</output></label>
+          <input type="range" id="inH" min="40" max="120" step="1" value="60" aria-describedby="helpH">
+          <small id="helpH">40 cm is a small hand kite. 60 cm is the classic patang. Over 100 cm needs a big open ground.</small>
+        </div>
+        <div class="ctl">
+          <label for="inWind">Wind speed today <output id="outWind" for="inWind">15 km/h</output></label>
+          <input type="range" id="inWind" min="5" max="40" step="1" value="15" aria-describedby="helpWind">
+          <small id="helpWind">Leaves rustling and flags lifting is roughly 10–20 km/h. Check the wind guide below if unsure.</small>
+        </div>
+        <div class="two">
+          <div class="ctl">
+            <label for="inMaterial">Sail material</label>
+            <select id="inMaterial">
+              <option value="tissue" selected>Tissue paper — ₹12/sheet</option>
+              <option value="plastic">Plastic sheet — ₹18/sheet</option>
+              <option value="ripstop">Ripstop nylon — ₹140/sheet</option>
+            </select>
+            <small>Tissue is light and classic. Ripstop survives crashes and beach wind.</small>
+          </div>
+          <div class="ctl">
+            <label id="colourLabel">Sail colour</label>
+            <div class="swatches" role="group" aria-labelledby="colourLabel">
+              <button class="swatch" data-colour="terracotta" style="background:#c2512f" aria-label="Terracotta" aria-pressed="true"></button>
+              <button class="swatch" data-colour="amber" style="background:#d9930d" aria-label="Amber" aria-pressed="false"></button>
+              <button class="swatch" data-colour="ivory" style="background:#f3e7d3" aria-label="Ivory" aria-pressed="false"></button>
+              <button class="swatch" data-colour="bronze" style="background:#9a6b2f" aria-label="Bronze" aria-pressed="false"></button>
+            </div>
+            <small>Bright colours are easier to spot high up. Watch the kite on the right change.</small>
+          </div>
+        </div>
+        <div class="two">
+          <div class="ctl">
+            <label for="inQty">How many kites?</label>
+            <input type="number" id="inQty" min="1" max="50" step="1" value="5">
+            <small>Making a batch for friends or the festival? Costs scale with this.</small>
+          </div>
+          <div class="ctl">
+            <label for="inSpool">String on your spool (metres)</label>
+            <input type="number" id="inSpool" min="10" max="2000" step="10" value="100">
+            <small>One spool shared between all the kites. We check each kite gets enough line.</small>
+          </div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="saveBtn">Save this design</button>
+          <button class="btn ghost" id="copyBtn">Copy shopping list</button>
+        </div>
+        <p id="copyMsg" role="status" style="margin-top:10px;color:var(--ink2);font-size:.92rem"></p>
+      </div>
+
+      <div class="sky" aria-label="Live kite preview">
+        <img class="bg" src="kitekit-hero.webp" alt="" onerror="this.style.display='none'">
+        <div class="veil"></div>
+        <div class="ruler" aria-hidden="true">
+          <i style="top:0%"></i><span style="top:0%">120m</span>
+          <i style="top:25%"></i><span style="top:25%">90m</span>
+          <i style="top:50%"></i><span style="top:50%">60m</span>
+          <i style="top:75%"></i><span style="top:75%">30m</span>
+          <i style="top:100%"></i><span style="top:100%">0m</span>
+        </div>
+        <div id="kiteStage">
+          <svg id="kiteSvg" width="230" height="340" viewBox="0 0 230 340" role="img" aria-label="Preview of your diamond kite">
+            <polygon id="kiteSail" points="115,8 205,105 115,212 25,105" fill="#c2512f" stroke="#2b1a12" stroke-width="2.5"/>
+            <polygon id="kiteSail2" points="115,8 205,105 115,105" fill="#ffffff" opacity=".22"/>
+            <line x1="115" y1="8" x2="115" y2="212" stroke="#2b1a12" stroke-width="2"/>
+            <line x1="25" y1="105" x2="205" y2="105" stroke="#2b1a12" stroke-width="2"/>
+            <circle id="bridleTopDot" cx="115" cy="53" r="5" fill="#faf3e7" stroke="#2b1a12" stroke-width="2"/>
+            <circle id="bridleBotDot" cx="115" cy="121" r="5" fill="#faf3e7" stroke="#2b1a12" stroke-width="2"/>
+            <path d="M115 212 q-26 30 0 52 q26 22 0 44 q-16 14 -4 26" fill="none" stroke="#9a6b2f" stroke-width="3"/>
+            <g id="tailBows" fill="#d9930d"></g>
+          </svg>
+        </div>
+        <div class="caption"><span id="capKite">60 cm terracotta patang</span><span class="pill good" id="rVerdict">Sweet spot — fly it</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section id="flightlog" class="reveal">
+  <div class="sec-head"><p class="kicker">Flight log</p><h2>Your numbers, worked out</h2>
+  <p>Every card shows the plain-English meaning first. The exact formulas live in FORMULAS.md in the project, so you can check any number with a pocket calculator.</p></div>
+  <div class="loggrid" id="logGrid">
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20 20 4M4 4v16h16"/></svg>Kite width</h3><div class="big" id="rWidth">49.2 cm</div><p>Wing-tip to wing-tip. A diamond flies best a little narrower than it is tall (82% of height).</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>Sail area</h3><div class="big" id="rArea">0.15 m²</div><p>The diamond surface the wind pushes on. Bigger area = more lift and more pull.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h14"/></svg>Spars (bamboo sticks)</h3><div class="big"><span id="rSpine">60 cm</span> + <span id="rCross">49.2 cm</span></div><p>Spine runs nose to tail; cross spar runs tip to tip. Bow the cross spar back <b id="rBow">3.9 cm</b> at the centre for stability.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/><path d="M12 9.5v5"/></svg>Bridle points</h3><div class="big"><span id="rBridleTop">13.2 cm</span> / <span id="rBridleBottom">33.0 cm</span></div><p>Tie the bridle string at these distances from the nose. This balance point decides if the kite climbs or dives.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3q-6 6 0 10t0 8"/></svg>Tail</h3><div class="big"><span id="rTail">360 cm</span></div><p>Six times the kite height, with <b id="rBows">14</b> paper bows tied every 25 cm. The tail stops the kite spinning.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/></svg>Sheets to buy</h3><div class="big"><span id="rSheetsTotal">5</span> sheets</div><p><span id="rSheetsPer">1</span> sheet(s) of 70×50 cm per kite, allowing 20% cutting waste. Buy one spare for tears.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 18 4M8 20l-2-2M20 8l-2-2"/></svg>Bamboo needed</h3><div class="big" id="rBamboo">5.46 m</div><p>Total spar length for the whole batch, at ₹25 per metre of split bamboo.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h13M13 6l6 6-6 6"/></svg>Pull &amp; string strength</h3><div class="big"><span id="rPull">0.30 kg</span> pull</div><p>Use cotton line rated at least <b id="rLine">1.0 kg</b> (three times the pull, rounded up). Never glass-coated manjha.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 8h6M9 12h6M10 8c4 0 4 4 0 4l4 4"/></svg>Cost</h3><div class="big" id="rCostTotal">₹287</div><p><span id="rCostPer">₹57</span> per kite, including sheets, bamboo, one ₹60 spool and ₹30 glue &amp; tape.</p></article>
+    <article class="logcard"><h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>String per kite</h3><div class="big" id="rSpoolPer">20 m</div><p id="rSpoolVerdict">Short lines — tangles likely. Under 30 m per kite feels cramped; add a spool.</p></article>
+  </div>
+</section>
+
+<section id="types" class="reveal">
+  <div class="sec-head"><p class="kicker">Kite types</p><h2>Which kite for which sky?</h2><p>Swipe sideways. The diamond patang is what this planner sizes, but it helps to know the family.</p></div>
+  <div class="rail" id="typeRail" aria-label="Kite types, scrollable"></div>
+</section>
+
+<section id="wind" class="reveal">
+  <div class="sec-head"><p class="kicker">Wind guide</p><h2>Read the wind without instruments</h2><p>A simple Beaufort-style table: look at leaves and flags, find your row, and decide whether to fly.</p></div>
+  <div style="overflow-x:auto"><table aria-label="Beaufort wind guide">
+    <thead><tr><th>Wind</th><th>Speed</th><th>What you will see</th><th>Fly?</th></tr></thead>
+    <tbody id="beaufortBody"></tbody>
+  </table></div>
+</section>
+
+<section id="build" class="reveal">
+  <div class="sec-head"><p class="kicker">Build &amp; safety</p><h2>Make it, then fly it safely</h2><p>Tick steps off as you go — your progress is saved on this device. Read the safety list before every flight, not just the first.</p></div>
+  <div class="duo">
+    <div class="panel"><h2>Build steps</h2><p class="helper"><span class="count" id="stepCount">0 of 8 done</span> — take it one step at a time.</p>
+      <div class="bar" aria-hidden="true"><i id="stepBar"></i></div><div id="stepList"></div></div>
+    <div class="panel"><h2>Safety checklist</h2><p class="helper"><span class="count" id="safetyCount">0 of 8 checked</span> — all eight, every flight.</p>
+      <div class="bar" aria-hidden="true"><i id="safetyBar"></i></div><div id="safetyList"></div></div>
+  </div>
+</section>
+
+<section id="quiz" class="reveal">
+  <div class="sec-head"><p class="kicker">Sky quiz</p><h2>Six questions before you fly</h2><p>Best score so far: <b id="quizBest">—</b>. Answers explain themselves, so a wrong pick still teaches you something.</p></div>
+  <div class="panel" id="quizPanel" style="max-width:720px"></div>
+</section>
+
+<section id="shelf" class="reveal">
+  <div class="sec-head"><p class="kicker">My kites</p><h2>Saved designs shelf</h2><p>Two sample designs are here to explore. Save your own from the planner; load any design back into the sliders with one tap.</p></div>
+  <div class="shelf" id="savedList"></div>
+  <div class="btnrow">
+    <button class="btn ghost" id="removeSamples">Remove sample designs</button>
+    <button class="btn danger" id="eraseBtn">Erase all my KiteKit data</button>
+  </div>
+  <p class="helper" style="margin-top:10px">Erasing needs two taps, so it cannot happen by accident. It clears saved designs, checklists and quiz scores from this browser only.</p>
+</section>
+
+<section id="guides" class="reveal">
+  <div class="sec-head"><p class="kicker">Guides</p><h2>Short reads for the ground crew</h2><p>Plain-language notes on the things that decide whether a kite climbs or cartwheels.</p></div>
+  <div class="guides" id="guideGrid"></div>
+  <div class="band">
+    <img src="kitekit-flatlay.webp" alt="Kite-making materials laid out: coloured paper, bamboo spars, string spool and scissors" onerror="this.style.display='none'">
+    <div class="inner"><p class="kicker" style="color:#e8b44a">On the worktable</p><h2>Paper, bamboo, cotton string.</h2>
+    <p>That is the whole recipe. A classic patang needs no plastic parts, no batteries and no app on the field — just balance, a gentle bow in the cross spar, and patience with the bridle.</p></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><h3>KiteKit</h3><p>Build it. Balance it. Watch it climb. A free, single-file planner that runs entirely in your browser — no account, no tracking, your designs stay on your device.</p>
+    <p style="margin-top:12px"><b style="color:#fdf3df">Safety disclaimer:</b> estimates here are planning guides, not guarantees. Always fly in open ground away from power lines, roads and crowds, use plain cotton string only (never glass-coated manjha), and never fly in rain or lightning. Local rules on kite flying and string types apply — follow them.</p></div>
+    <div><h3>Jump to</h3><ul>
+      <li><a href="#planner">Planner</a></li><li><a href="#flightlog">Flight log</a></li><li><a href="#types">Kite types</a></li>
+      <li><a href="#wind">Wind guide</a></li><li><a href="#build">Build &amp; safety</a></li><li><a href="#quiz">Quiz</a></li><li><a href="#guides">Guides</a></li>
+    </ul></div>
+  </div>
+</footer>
+
+<div id="coach" role="dialog" aria-label="KiteKit quick tour">
+  <p class="kicker">Quick tour</p><h3 id="coachTitle"></h3><p id="coachText"></p>
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="btnrow"><button class="btn" id="coachNext">Next</button><button class="btn ghost" id="coachSkip">Skip tour</button></div>
+</div>
+<script>
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var KEY='kitekit_v1';
+var COLOURS={terracotta:{hex:'#c2512f',name:'Terracotta'},amber:{hex:'#d9930d',name:'Amber'},ivory:{hex:'#f3e7d3',name:'Ivory'},bronze:{hex:'#9a6b2f',name:'Bronze'}};
+var PRICES={tissue:12,plastic:18,ripstop:140};
+var PRESETS={classic:{h:60,wind:15,material:'tissue'},kids:{h:45,wind:10,material:'plastic'},giant:{h:110,wind:18,material:'tissue'},beach:{h:80,wind:24,material:'ripstop'}};
+var SAMPLES=[
+ {name:'Terracotta Classic 60',sample:true,h:60,wind:15,material:'tissue',colour:'terracotta',qty:5,spool:100},
+ {name:'Amber Festival Giant 110',sample:true,h:110,wind:18,material:'tissue',colour:'amber',qty:2,spool:200}];
+var state={seenIntro:false,onboarded:false,colour:'terracotta',safety:{},steps:{},quizBest:null,saved:null};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);for(var k in p)state[k]=p[k];}}catch(e){}
+if(!state.saved)state.saved=SAMPLES.slice();
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function round1(x){return Math.round(x*10)/10}
+function f1(x){return round1(x).toFixed(1)}
+function inputs(){
+  var h=Math.min(120,Math.max(40,+$('inH').value||60));
+  var wind=Math.min(40,Math.max(5,+$('inWind').value||15));
+  var qty=Math.min(50,Math.max(1,Math.round(+$('inQty').value||1)));
+  var spool=Math.max(1,+$('inSpool').value||100);
+  return {h:h,wind:wind,qty:qty,spool:spool,material:$('inMaterial').value,colour:state.colour};
+}
+function calc(v){
+  var W=round1(0.82*v.h);
+  var areaExact=(v.h*W/2)/10000;
+  var sheetsPer=Math.ceil((v.h*W/2)/(70*50*0.8));
+  var sheetsTotal=sheetsPer*v.qty;
+  var bamboo=((v.h+W)/100)*v.qty;
+  var pull=areaExact*Math.pow(v.wind/10,2)*0.9;
+  var line=Math.ceil(pull*3*2)/2;
+  var total=Math.round(sheetsTotal*PRICES[v.material]+bamboo*25+60+30);
+  var verdict,cls;
+  if(v.wind<8){verdict='Too light — wait for a breeze';cls='warn';}
+  else if(v.wind<=25){verdict='Sweet spot — fly it';cls='good';}
+  else if(v.wind<=32){verdict='Strong — fly a smaller kite';cls='warn';}
+  else{verdict='Too strong — keep it grounded';cls='bad';}
+  return {W:W,areaExact:areaExact,bow:round1(0.08*W),bridleTop:round1(0.22*v.h),bridleBottom:round1(0.55*v.h),
+    tail:6*v.h,bows:Math.floor(6*v.h/25),sheetsPer:sheetsPer,sheetsTotal:sheetsTotal,bamboo:bamboo,
+    pull:pull,line:line,total:total,per:Math.round(total/v.qty),verdict:verdict,cls:cls,
+    spoolPer:Math.floor(v.spool/v.qty)};
+}
+function render(){
+  var v=inputs(),c=calc(v);
+  $('outH').textContent=v.h+' cm';$('outWind').textContent=v.wind+' km/h';
+  $('rWidth').textContent=f1(c.W)+' cm';
+  $('rArea').textContent=c.areaExact.toFixed(2)+' m²';
+  $('rSpine').textContent=v.h+' cm';$('rCross').textContent=f1(c.W)+' cm';$('rBow').textContent=f1(c.bow)+' cm';
+  $('rBridleTop').textContent=f1(c.bridleTop)+' cm';$('rBridleBottom').textContent=f1(c.bridleBottom)+' cm';
+  $('rTail').textContent=c.tail+' cm';$('rBows').textContent=c.bows;
+  $('rSheetsPer').textContent=c.sheetsPer;$('rSheetsTotal').textContent=c.sheetsTotal;
+  $('rBamboo').textContent=c.bamboo.toFixed(2)+' m';
+  $('rPull').textContent=c.pull.toFixed(2)+' kg';$('rLine').textContent=c.line.toFixed(1)+' kg';
+  $('rCostTotal').textContent='₹'+c.total;$('rCostPer').textContent='₹'+c.per;
+  $('rSpoolPer').textContent=c.spoolPer+' m';
+  $('rSpoolVerdict').textContent=c.spoolPer<30?'Short lines — tangles likely. Under 30 m per kite feels cramped; add a spool.':'Comfortable line length — enough room to climb and recover from dips.';
+  var pill=$('rVerdict');pill.textContent=c.verdict;pill.className='pill '+c.cls;
+  $('statArea').textContent=c.areaExact.toFixed(2)+' m²';
+  $('statTail').textContent=c.tail+' cm';
+  $('statPull').textContent=c.pull.toFixed(2)+' kg';
+  $('statCost').textContent='₹'+c.total;
+  $('capKite').textContent=v.h+' cm '+COLOURS[v.colour].name.toLowerCase()+' patang · '+v.wind+' km/h wind';
+  /* kite preview: scale + colour + bridle dots + tail bows */
+  var scale=0.62+(v.h-40)/80*0.62;
+  $('kiteSvg').style.transform='scale('+scale.toFixed(3)+')';
+  $('kiteSail').setAttribute('fill',COLOURS[v.colour].hex);
+  var sailH=204; /* 8..212 in viewBox */
+  $('bridleTopDot').setAttribute('cy',(8+sailH*0.22).toFixed(1));
+  $('bridleBotDot').setAttribute('cy',(8+sailH*0.55).toFixed(1));
+  var bows='',n=Math.min(c.bows,16);
+  for(var i=0;i<n;i++){var y=226+i*7,x=115+Math.sin(i*1.4)*16;
+    bows+='<path d="M'+(x-8)+' '+y+' L'+(x+8)+' '+(y+5)+' L'+(x-8)+' '+(y+10)+' Z"/>';}
+  $('tailBows').innerHTML=bows;
+  document.querySelectorAll('.swatch').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.colour===v.colour?'true':'false');});
+  return {v:v,c:c};
+}
+['inH','inWind','inMaterial','inQty','inSpool'].forEach(function(id){
+  $(id).addEventListener('input',render);$(id).addEventListener('change',render);
+});
+document.querySelectorAll('.swatch').forEach(function(b){
+  b.addEventListener('click',function(){state.colour=b.dataset.colour;persist();render();});
+});
+document.querySelectorAll('[data-preset]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var p=PRESETS[b.dataset.preset];
+    $('inH').value=p.h;$('inWind').value=p.wind;$('inMaterial').value=p.material;render();
+  });
+});
+/* ---- kite types rail ---- */
+var TYPES=[
+ ['Patang / Diamond','10–25 km/h','Easy','The classic Indian festival kite: paper sail, bowed cross spar, long tail.','Sankranti rooftops and open grounds'],
+ ['Delta','8–30 km/h','Very easy','A triangle with a keel that self-stabilises; launches almost by itself.','Beginners and steady beach wind'],
+ ['Sled','6–20 km/h','Very easy','Two side spars and a billowing sail; folds flat and forgives mistakes.','Kids and light-wind days'],
+ ['Box','15–35 km/h','Medium','A rigid 3D frame that loves strong, gusty wind and pulls hard.','Windy hilltops, experienced hands'],
+ ['Parafoil','10–30 km/h','Medium','No frame at all — air inflates the cells like a small parachute wing.','Travel; packs into a pocket'],
+ ['Fighter','8–22 km/h','Hard','A nimble single-line kite you steer by tugging and releasing the line.','Skilled flyers who like control']];
+$('typeRail').innerHTML=TYPES.map(function(t,i){
+  var shapes=['<polygon points="32,4 56,32 32,60 8,32"/>','<polygon points="32,6 58,54 6,54"/>','<path d="M10 10h44l-6 44H16z"/>','<rect x="12" y="10" width="40" height="44"/><path d="M12 10l40 44M52 10L12 54"/>','<path d="M6 26q26-20 52 0l-6 16H12z"/>','<polygon points="32,4 54,26 32,60 10,26"/>'];
+  return '<article class="typecard"><svg viewBox="0 0 64 64" fill="#c2512f" opacity=".9" aria-hidden="true">'+shapes[i]+'</svg><h3>'+t[0]+'</h3><p>'+t[3]+'</p><div class="meta"><span class="tag">Wind '+t[1]+'</span><span class="tag">'+t[2]+'</span><span class="tag">Best for: '+t[4]+'</span></div></article>';
+}).join('');
+/* ---- Beaufort table ---- */
+var BEAU=[
+ ['Calm','Under 6 km/h','Smoke rises straight; leaves still.','Wait — kite will not lift.'],
+ ['Light','6–11 km/h','Leaves rustle; you feel wind on your face.','Small, light kites only.'],
+ ['Gentle','12–19 km/h','Leaves and twigs move; small flags stretch out.','Sweet spot for a patang.'],
+ ['Moderate','20–28 km/h','Branches sway; dust and paper lift.','Fly, with gloves and strong line.'],
+ ['Fresh','29–38 km/h','Whole trees sway; walking feels effortful.','Smaller kite, or stay grounded.']];
+$('beaufortBody').innerHTML=BEAU.map(function(r){return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';}).join('');
+/* ---- checklists ---- */
+var STEPS=[
+ ['Cut the sail','Diamond shape: height H, width 0.82 × H. Fold in half first so both sides match.'],
+ ['Split and smooth the bamboo','Spine = H, cross spar = width. Sand splinters; a rough spar tears paper.'],
+ ['Bow the cross spar','Bend it back by the bow depth and tie a string across the tips to hold the curve.'],
+ ['Glue the frame to the sail','Spine down the centre, bowed cross spar across, tips poking just past the paper.'],
+ ['Reinforce the edges','Fold a thin strip of paper or tape over every edge and corner.'],
+ ['Tie the bridle','Two points from the nose (see flight log). The tow point sits a hand-span out from the sail.'],
+ ['Attach the tail','Six times the height, paper bows every 25 cm. Too short a tail = spinning kite.'],
+ ['Test in gentle wind','Short line first. Adjust the bridle a centimetre at a time until it climbs straight.']];
+var SAFETY=[
+ ['Cotton string only','Never glass-coated manjha — it injures people, birds and other flyers.'],
+ ['Away from power lines','String near wires can electrocute. Keep at least a full line-length away.'],
+ ['Open ground, no roads','Never fly over roads, railways or crowds.'],
+ ['Watch for birds','Reel in or move away if birds are circling near your line.'],
+ ['Gloves for strong pull','A hard-pulling line can cut hands. Gloves or a winder, always.'],
+ ['Never in rain or lightning','Wet string conducts. Pack up at the first thunder.'],
+ ['Reel in loose string','Do not leave cut string on the ground — it tangles birds and animals.'],
+ ['Children with an adult','Kids fly with a grown-up holding the spool nearby.']];
+function buildChecklist(listId,items,store,countId,barId,suffix){
+  $(listId).innerHTML=items.map(function(it,i){
+    return '<label class="check'+(store[i]?' done':'')+'"><input type="checkbox" data-i="'+i+'" '+(store[i]?'checked':'')+' aria-label="'+it[0]+'"><span><b>'+it[0]+'</b><small>'+it[1]+'</small></span></label>';
+  }).join('');
+  function update(){
+    var done=items.filter(function(_,i){return store[i];}).length;
+    $(countId).textContent=done+' of '+items.length+' '+suffix;
+    $(barId).style.width=(done/items.length*100)+'%';
+  }
+  $(listId).querySelectorAll('input').forEach(function(cb){
+    cb.addEventListener('change',function(){
+      store[cb.dataset.i]=cb.checked;cb.closest('.check').classList.toggle('done',cb.checked);
+      persist();update();
+    });
+  });
+  update();
+}
+function buildChecklists(){
+  buildChecklist('stepList',STEPS,state.steps,'stepCount','stepBar','done');
+  buildChecklist('safetyList',SAFETY,state.safety,'safetyCount','safetyBar','checked');
+}
+/* ---- quiz ---- */
+var QUIZ=[
+ {q:'A 60 cm patang should be about how wide?',opts:['60 cm — same as height','49.2 cm — 82% of height','30 cm — half the height'],a:1,why:'Width = 0.82 × 60 = 49.2 cm. Slightly narrower than tall keeps a diamond stable.'},
+ {q:'How long should the tail be on a 60 cm kite?',opts:['60 cm','180 cm','360 cm — six times the height'],a:2,why:'Tail = 6 × H = 360 cm, with a paper bow every 25 cm (14 bows).'},
+ {q:'The wind is 35 km/h. What should you do?',opts:['Fly the biggest kite you have','Keep it grounded — too strong','Add a longer tail and fly'],a:1,why:'Over 32 km/h is too strong for a paper patang: spars snap and lines cut hands.'},
+ {q:'Which string is safe and legal to use?',opts:['Glass-coated manjha','Plain cotton string','Thin metal wire'],a:1,why:'Plain cotton only. Glass-coated manjha injures people and birds and is banned in many places.'},
+ {q:'Where do the two bridle points go on a 60 cm kite?',opts:['13.2 cm and 33.0 cm from the nose','At the two wing tips','Both at the centre'],a:0,why:'0.22 × 60 = 13.2 cm and 0.55 × 60 = 33.0 cm from the nose. That balance point makes it climb.'},
+ {q:'Your kite keeps spinning in circles. First fix?',opts:['Shorter tail','Longer tail with more bows','Heavier string'],a:1,why:'Spinning usually means the tail is too short or too light. Lengthen it toward 6 × height.'}];
+var qi=0,qScore=0,qAnswered=false;
+function renderQuiz(){
+  $('quizBest').textContent=state.quizBest===null?'—':state.quizBest+' / '+QUIZ.length;
+  if(qi>=QUIZ.length){
+    $('quizPanel').innerHTML='<h3 class="serif" style="font-size:1.4rem">You scored '+qScore+' / '+QUIZ.length+'</h3><p style="color:var(--ink2);margin:8px 0">'+(qScore===QUIZ.length?'Perfect — the sky is yours.':qScore>=4?'Ready to fly. Re-check the safety list and go.':'Worth one more read of the guides below, then try again.')+'</p><button class="btn" id="quizReplay">Play again</button>';
+    $('quizReplay').addEventListener('click',function(){qi=0;qScore=0;renderQuiz();});
+    return;
+  }
+  var item=QUIZ[qi];qAnswered=false;
+  $('quizPanel').innerHTML='<p class="kicker">Question '+(qi+1)+' of '+QUIZ.length+' · score '+qScore+'</p><h3 class="serif" style="font-size:1.35rem;margin:8px 0 16px">'+item.q+'</h3>'+
+    item.opts.map(function(o,i){return '<button class="quizopt" data-opt="'+i+'">'+o+'</button>';}).join('')+
+    '<div id="quizWhy" role="status"></div><button class="btn" id="quizNext" style="display:none">'+(qi===QUIZ.length-1?'See my score':'Next question')+'</button>';
+  $('quizPanel').querySelectorAll('[data-opt]').forEach(function(b){
+    b.addEventListener('click',function(){
+      if(qAnswered)return;qAnswered=true;
+      var pick=+b.dataset.opt,okPick=pick===item.a;
+      if(okPick)qScore++;
+      $('quizPanel').querySelectorAll('[data-opt]').forEach(function(x,i){
+        if(i===item.a)x.classList.add('right');else if(i===pick)x.classList.add('wrong');x.disabled=true;
+      });
+      var why=$('quizWhy');why.className='show';
+      why.innerHTML='<b>'+(okPick?'Correct. ':'Not quite. ')+'</b>'+item.why;
+      $('quizNext').style.display='inline-block';
+    });
+  });
+  $('quizNext').addEventListener('click',function(){
+    qi++;
+    if(qi>=QUIZ.length&&(state.quizBest===null||qScore>state.quizBest)){state.quizBest=qScore;persist();}
+    renderQuiz();
+  });
+}
+/* ---- saved shelf ---- */
+function renderShelf(){
+  var list=$('savedList');
+  if(!state.saved.length){list.innerHTML='<div class="proj"><h3>The shelf is empty</h3><p>Plan a kite above and tap “Save this design” — it will live here on this device.</p></div>';return;}
+  list.innerHTML=state.saved.map(function(s,i){
+    return '<article class="proj"><div class="dot" style="background:'+COLOURS[s.colour].hex+'"></div><h3>'+s.name+'</h3><p>'+s.h+' cm · '+s.material+' · wind '+s.wind+' km/h · batch of '+s.qty+' · '+s.spool+' m spool'+(s.sample?' · sample':'')+'</p><div class="btnrow"><button class="btn ghost" data-load="'+i+'">Load</button><button class="btn danger" data-del="'+i+'">Delete</button></div></article>';
+  }).join('');
+  list.querySelectorAll('[data-load]').forEach(function(b){b.addEventListener('click',function(){
+    var s=state.saved[+b.dataset.load];
+    $('inH').value=s.h;$('inWind').value=s.wind;$('inMaterial').value=s.material;
+    $('inQty').value=s.qty;$('inSpool').value=s.spool;state.colour=s.colour;persist();render();
+    document.getElementById('planner').scrollIntoView({behavior:'smooth'});
+  });});
+  list.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){
+    state.saved.splice(+b.dataset.del,1);persist();renderShelf();
+  });});
+}
+$('saveBtn').addEventListener('click',function(){
+  var v=inputs();
+  state.saved.unshift({name:COLOURS[v.colour].name+' '+v.h+'cm Kite',h:v.h,wind:v.wind,material:v.material,colour:v.colour,qty:v.qty,spool:v.spool});
+  persist();renderShelf();
+  $('copyMsg').textContent='Saved “'+state.saved[0].name+'” to your shelf below.';
+});
+$('removeSamples').addEventListener('click',function(){
+  state.saved=state.saved.filter(function(s){return !s.sample;});persist();renderShelf();
+});
+$('copyBtn').addEventListener('click',function(){
+  var r=render(),v=r.v,c=r.c;
+  var text='KiteKit shopping list — '+v.qty+' × '+v.h+' cm '+COLOURS[v.colour].name.toLowerCase()+' patang\n'+
+    '• '+c.sheetsTotal+' sheets '+v.material+' (70×50 cm) — ₹'+(c.sheetsTotal*PRICES[v.material])+'\n'+
+    '• Bamboo spars '+c.bamboo.toFixed(2)+' m — ₹'+Math.round(c.bamboo*25)+'\n'+
+    '• Cotton string spool '+v.spool+' m, rated '+c.line.toFixed(1)+' kg+ — ₹60\n'+
+    '• Glue + tape — ₹30\nTotal ≈ ₹'+c.total+' (₹'+c.per+' per kite). Cotton string only — never glass-coated manjha.';
+  function done(msg){$('copyMsg').textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){done('Shopping list copied — paste it anywhere.');},function(){done(text);});
+  }else{done(text);}
+});
+var eraseArmed=false;
+$('eraseBtn').addEventListener('click',function(){
+  if(!eraseArmed){eraseArmed=true;this.textContent='Tap again to erase everything';return;}
+  eraseArmed=false;this.textContent='Erase all my KiteKit data';
+  state={seenIntro:true,onboarded:true,colour:'terracotta',safety:{},steps:{},quizBest:null,saved:[]};
+  persist();buildChecklists();renderShelf();qi=0;qScore=0;renderQuiz();render();
+});
+/* ---- guides ---- */
+var GUIDES=[
+ ['Balance beats size','A small kite with the bridle in the right place out-flies a giant with a sloppy bridle. Move the tow point 1 cm at a time and test on a short line.'],
+ ['The bow is not decoration','Bowing the cross spar back gives the sail a shallow V. That V is what stops the kite flipping side to side in gusts.'],
+ ['Tails: length is stability','Six times the height sounds long, but the tail is your rudder. Spinning or diving? Lengthen the tail before touching anything else.'],
+ ['Launching with a helper','Helper holds the kite up, facing the wind, 20 m downwind. You pull gently as the wind catches — never run backwards blindly.'],
+ ['When it dives left or right','Check symmetry first: equal wing widths, centred spine, even bow. Most “wind problems” are actually crooked kites.'],
+ ['Storing paper kites','Roll, do not fold. Keep dry and flat under a book. A creased sail flies like a wounded bird.']];
+$('guideGrid').innerHTML=GUIDES.map(function(g){
+  return '<article class="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l7 9-7 9-7-9z"/><path d="M5 12h14M12 3v18"/></svg><h3>'+g[0]+'</h3><p>'+g[1]+'</p></article>';
+}).join('');
+/* ---- intro + coach ---- */
+var intro=$('intro'),returning=state.seenIntro;
+var introMs=returning?900:2600,t0=Date.now();
+var barTimer=setInterval(function(){
+  var pct=Math.min(100,(Date.now()-t0)/introMs*100);
+  document.querySelector('#introBar i').style.width=pct+'%';
+  if(pct>=100)clearInterval(barTimer);
+},40);
+function endIntro(){
+  if(intro.classList.contains('gone'))return;
+  intro.classList.add('gone');clearInterval(barTimer);
+  state.seenIntro=true;persist();
+  if(!state.onboarded)setTimeout(showCoach,350);
+}
+setTimeout(endIntro,introMs);
+intro.addEventListener('click',endIntro);
+intro.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')endIntro();});
+var COACH=[
+ ['Start with a preset','Classic Patang is the festival standard. Kids, Giant and Beach presets set size, wind and material in one tap.'],
+ ['Watch the kite react','Drag height and wind — the kite on the right grows, recolours and re-balances, and every flight-log card updates.'],
+ ['Check safety, then fly','Tick the build steps and the eight safety checks. Your progress and saved designs stay on this device.']];
+var coachI=0;
+function showCoach(){coachI=0;paintCoach();$('coach').classList.add('show');}
+function paintCoach(){
+  $('coachTitle').textContent=COACH[coachI][0];
+  $('coachText').textContent=COACH[coachI][1];
+  $('coachNext').textContent=coachI===COACH.length-1?'Start planning':'Next';
+  document.querySelectorAll('#coach .dots i').forEach(function(d,i){d.classList.toggle('on',i<=coachI);});
+}
+function endCoach(){state.onboarded=true;persist();$('coach').classList.remove('show');}
+$('coachNext').addEventListener('click',function(){if(coachI<COACH.length-1){coachI++;paintCoach();}else endCoach();});
+$('coachSkip').addEventListener('click',endCoach);
+/* reveal on scroll */
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{threshold:.08});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+}else{document.querySelectorAll('.reveal').forEach(function(el){el.classList.add('in');});}
+render();buildChecklists();renderQuiz();renderShelf();
+</script>
+</body>
+</html>
