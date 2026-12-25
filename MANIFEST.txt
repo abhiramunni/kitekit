@@ -1,0 +1,27 @@
+KiteKit file manifest
+index.html — the whole app (single self-contained file)
+kitekit-hero.webp — hero photograph (AI-generated)
+kitekit-flatlay.webp — materials flat-lay photograph (AI-generated)
+qa-test.js — headless jsdom QA (83 assertions)
+README.md — project readme with formulas and hand-checked example
+FORMULAS.md — every formula, explained
+SAFETY.md — the 8 safety rules and why
+WIND.md — wind bands and Beaufort clues
+MATERIALS.md — sail, bamboo, string and prices
+STEPS.md — 8 build steps, long version
+GUIDES.md — the six guide cards, expanded
+FAQ.md — frequently asked questions
+TROUBLESHOOTING.md — spinning, diving, tearing and data fixes
+ACCESSIBILITY.md — accessibility notes
+PRIVACY.md — localStorage-only privacy note
+ROADMAP.md — future ideas
+CONTRIBUTING.md — contribution rules
+CHANGELOG.md — release history
+PALETTES.md — colour palette and sail colours
+PRINTABLE.md — hand cutting guide
+favicon.svg — kite favicon
+404.html — styled not-found page
+robots.txt — crawler rules
+sitemap.xml — sitemap
+LICENSE — MIT license
+.nojekyll — serve files as-is on GitHub Pages
